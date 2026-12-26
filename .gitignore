@@ -7,12 +7,14 @@ backend/.venv/
 *.db-wal
 .pytest_cache/
 
-# Node / Next.js
+# Node / Next.js / Netlify
 frontend/node_modules/
 frontend/.next/
 frontend/out/
 frontend/next-env.d.ts
 *.tsbuildinfo
+.netlify/
+.netlify
 
 # Secrets & Environment
 .env

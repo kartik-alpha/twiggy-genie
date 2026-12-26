@@ -36,15 +36,32 @@ Check health:
 curl http://localhost:8000/health
 ```
 
-## 3. Cloud Deployment Recommendations
+## 3. Cloud Deployment (Netlify Frontend + Render / Railway Backend)
 
-- **Backend + MCP (`backend/Dockerfile`)**: Deploy to Railway, Render, Fly.io, or AWS ECS with a managed **PostgreSQL 16** database (`DATABASE_URL=postgresql+psycopg2://...`). Ensure sticky sessions are not needed because MCP uses `stateless_http=True`.
-- **Frontend (`frontend/Dockerfile` or Vercel)**: Set `NEXT_PUBLIC_API_URL` to your deployed HTTPS backend URL (e.g., `https://api.your-domain.com`), and add your frontend origin to `ALLOWED_ORIGINS` on the backend.
+### Frontend — Netlify (`netlify.toml`)
+- **Live Netlify site**: `https://twiggy-genie-wbze.netlify.app` (project: `twiggy-genie-wbze`)
+- `netlify.toml` at repo root configures:
+  - `base = "frontend"`
+  - `command = "npm run build"`
+  - `publish = ".next"`
+  - `NODE_VERSION = "20"`
+  - Netlify automatically detects Next.js 15 and runs the Next.js Runtime v5 (`@netlify/plugin-nextjs`).
+- **Required Netlify Environment Variable (UI / CLI / API — NOT `netlify.toml`):**
+  - `NEXT_PUBLIC_API_URL`: set to your deployed HTTPS backend URL (e.g., `https://twiggy-genie-api.onrender.com`) with **Builds** scope, then **redeploy** so Next.js inlines the URL into the client bundle.
+  - Never put secrets in `NEXT_PUBLIC_*` variables.
+
+### Backend + MCP + PostgreSQL 16 (`render.yaml` / `backend/Dockerfile`)
+- Because Netlify hosts the Next.js frontend and does not run a continuous Python ASGI process with the background order simulator, deploy `backend/` to a persistent Python host such as **Render**, **Railway**, **Fly.io**, or **Google Cloud Run**.
+- `render.yaml` at repo root is a ready-to-use Render Blueprint provisioning:
+  - `twiggy-genie-db` (managed PostgreSQL)
+  - `twiggy-genie-api` (Docker service using `backend/Dockerfile`, `$PORT` support, automatic Alembic migration + dataset seed on boot, `/health` check, and `ALLOWED_ORIGINS=https://twiggy-genie-wbze.netlify.app`).
+- `backend/app/core/config.py` normalizes `postgres://` and `postgresql://` URLs to `postgresql+psycopg2://` automatically.
+- Ensure sticky sessions are not needed because MCP uses `stateless_http=True`.
 - **Required Production Env Vars**:
   - `APP_ENV=production`
   - `APP_SECRET_KEY=<32+ random bytes>`
   - `DATABASE_URL=<postgres connection string>`
-  - `ALLOWED_ORIGINS=<https://frontend-origin>`
+  - `ALLOWED_ORIGINS=https://twiggy-genie-wbze.netlify.app`
   - `DEMO_ENABLE_MANUAL_ADVANCE=false` (optional for strict assessment)
   - Optional LLM key: `GEMINI_API_KEY` / `OPENAI_API_KEY` / `GROQ_API_KEY` / `OPENROUTER_API_KEY`
 

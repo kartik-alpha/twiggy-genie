@@ -19,7 +19,7 @@ def _build_engine():
     kwargs = {"future": True, "pool_pre_ping": True}
     if settings.is_sqlite:
         kwargs["connect_args"] = {"check_same_thread": False}
-    engine = create_engine(settings.database_url, **kwargs)
+    engine = create_engine(settings.normalized_database_url, **kwargs)
     if settings.is_sqlite:
         @event.listens_for(engine, "connect")
         def _set_sqlite_pragma(dbapi_connection, _connection_record):

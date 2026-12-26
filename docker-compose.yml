@@ -1,0 +1,56 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: twiggy-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-twiggy}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-twiggy_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-twiggy_genie}
+    ports:
+      - "5432:5432"
+    volumes:
+      - twiggy_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-twiggy} -d ${POSTGRES_DB:-twiggy_genie}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: twiggy-backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      APP_ENV: production
+      APP_SECRET_KEY: ${APP_SECRET_KEY:-change-me-in-production}
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-twiggy}:${POSTGRES_PASSWORD:-twiggy_dev_password}@postgres:5432/${POSTGRES_DB:-twiggy_genie}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
+      SIMULATOR_ENABLED: "true"
+      SIMULATOR_INTERVAL_SECONDS: ${SIMULATOR_INTERVAL_SECONDS:-15}
+      DEMO_ENABLE_MANUAL_ADVANCE: ${DEMO_ENABLE_MANUAL_ADVANCE:-true}
+      LLM_PROVIDER: ${LLM_PROVIDER:-auto}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+    ports:
+      - "8000:8000"
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
+    container_name: twiggy-frontend
+    depends_on:
+      - backend
+    ports:
+      - "3000:3000"
+
+volumes:
+  twiggy_pgdata:

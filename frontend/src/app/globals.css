@@ -1,0 +1,75 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+
+  /* Global Twiggy Genie Typography System */
+  --tg-font-sans: var(--font-inter), "Inter", system-ui, -apple-system, sans-serif;
+
+  /* Scale (Desktop targets; responsive utilities adjust down cleanly on mobile) */
+  --tg-text-page: 1.75rem;      /* 28px */
+  --tg-text-section: 1.375rem;  /* 22px */
+  --tg-text-card: 1.125rem;     /* 18px */
+  --tg-text-nav: 0.96875rem;    /* 15.5px */
+  --tg-text-body: 0.96875rem;   /* 15.5px */
+  --tg-text-secondary: 0.875rem;/* 14px */
+  --tg-text-label: 0.90625rem;  /* 14.5px */
+  --tg-text-input: 0.96875rem;  /* 15.5px */
+  --tg-text-button: 0.9375rem;  /* 15px */
+  --tg-text-badge: 0.78125rem;  /* 12.5px */
+  --tg-text-meta: 0.75rem;      /* 12px floor */
+
+  /* Weights */
+  --tg-weight-regular: 400;
+  --tg-weight-medium: 500;
+  --tg-weight-semibold: 600;
+  --tg-weight-bold: 700;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  width: 100%;
+  min-height: 100dvh;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  overflow-x: hidden;
+  font-family: var(--tg-font-sans);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+body {
+  @apply bg-[#FAF8F5] text-ink-900 antialiased;
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  @apply bg-slate-300/80 rounded-full;
+}
+::-webkit-scrollbar-thumb:hover {
+  @apply bg-slate-400;
+}
+
+@keyframes pulse-dot {
+  0%, 100% { opacity: 0.35; transform: scale(0.85); }
+  50% { opacity: 1; transform: scale(1.1); }
+}
+.typing-dot {
+  animation: pulse-dot 1.2s infinite ease-in-out;
+}

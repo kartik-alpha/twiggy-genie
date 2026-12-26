@@ -3,10 +3,13 @@
 Production-oriented food-ordering platform built for **India AI Open, Round 2 (AI Engineer — Build)** on the official `twiggy_genie_v1` dataset (**120 restaurants, 3,000 dishes, 40 sample intents, 6 cities**).
 
 - **Live Frontend (Netlify):** https://twiggy-genie-wbze.netlify.app
+- **Live Backend API (Railway):** https://twiggy-genie-api-production-01e55ec8.up.railway.app
+- **Live Health Check:** https://twiggy-genie-api-production-01e55ec8.up.railway.app/health
+- **Live Remote MCP Endpoint:** `https://twiggy-genie-api-production-01e55ec8.up.railway.app/mcp` (Streamable HTTP, Bearer auth)
 - **Public Repository (GitHub):** https://github.com/kartik-alpha/twiggy-genie
 - **CI Status:** GitHub Actions (`.github/workflows/ci.yml`) — backend `pytest` + frontend `tsc`/`next build`
 
-> **Deployment Note:** The Next.js frontend is live on Netlify (`publish = "out"` static export). To enable live ordering, auth, chat, and `/mcp` calls from the browser URL, deploy `backend/` via [render.yaml](render.yaml) (or Railway/Cloud Run), set `NEXT_PUBLIC_API_URL` in Netlify UI/API, and trigger a redeploy. Until then, the Netlify bundle falls back to `http://localhost:8000`.
+> **Live End-to-End Status:** Both the **Netlify static frontend** and the **Railway FastAPI + `/mcp` + PostgreSQL backend** are live and wired together (`NEXT_PUBLIC_API_URL` + `ALLOWED_ORIGINS`). Sign Up, Log In, Quick Eval, Genie Chat, Live Cart, Order Preview/Confirmation, and external MCP clients all work live online.
 
 ---
 
@@ -211,7 +214,7 @@ Then sign in anytime via `POST /api/auth/login` with `{"email":"tester@example.c
 | Frontend UI | Full-screen responsive Next.js 15 dashboard, enlarged `12px`-floor typography, interactive food cards, modals, live cart, orders timeline, MCP snippet | Done & Verified | Zero overflow / console errors across `1920`, `1440`, `1024`, `390` |
 | CI Pipeline | GitHub Actions (`backend-and-eval` + `frontend`) | Done & Verified | Green on `main` (commit `86b0633+`) |
 | Netlify Deployment | Static export live at `https://twiggy-genie-wbze.netlify.app` | Done & Verified | `HTTP 200`, headers verified, `0` console errors |
-| Cloud Backend Host | Live HTTPS FastAPI + `/mcp` + PostgreSQL 16 wired to `NEXT_PUBLIC_API_URL` | Config Ready / Pending Host | `render.yaml` & `$PORT` Dockerfile ready; awaiting Render/Railway deploy |
+| Cloud Backend Host | Live HTTPS FastAPI + `/mcp` + PostgreSQL on Railway wired to Netlify `NEXT_PUBLIC_API_URL` | Done & Verified | `https://twiggy-genie-api-production-01e55ec8.up.railway.app` (`120` restaurants, `3,000` dishes, `8` MCP tools verified live) |
 | Docker Execution | `docker-compose.yml` + Dockerfiles | Config Ready / Untested Locally | Docker CLI not installed on build machine |
 | Payments & Live GPS | Real payment gateway, courier GPS tracking | Out of Scope | Simulated lifecycle states used per assessment brief |
 

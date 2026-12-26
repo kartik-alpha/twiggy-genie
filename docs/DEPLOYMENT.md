@@ -38,6 +38,11 @@ curl http://localhost:8000/health
 
 ## 3. Cloud Deployment (Netlify Frontend + Render / Railway Backend)
 
+### Live Production Deployment (Active)
+- **Frontend (Netlify):** `https://twiggy-genie-wbze.netlify.app` (`NEXT_PUBLIC_API_URL=https://twiggy-genie-api-production-01e55ec8.up.railway.app`)
+- **Backend + MCP (Railway):** `https://twiggy-genie-api-production-01e55ec8.up.railway.app` (project `twiggy-genie`, env `production`, attached PostgreSQL service with persistent 500 MB volume)
+- **Remote MCP URL:** `https://twiggy-genie-api-production-01e55ec8.up.railway.app/mcp` (Streamable HTTP, Bearer token from `/api/eval/token` or `/api/auth/login`)
+
 ### Frontend — Netlify (`netlify.toml`)
 - **Live Netlify site**: `https://twiggy-genie-wbze.netlify.app` (project: `twiggy-genie-wbze`)
 - `netlify.toml` at repo root configures:

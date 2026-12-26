@@ -170,17 +170,35 @@ app.mount("/mcp", mcp_asgi_app)
 
 
 class _NoSlashMCPRewriteASGI:
-    """Wrap FastAPI so POST/GET/DELETE /mcp (no trailing slash) reaches /mcp/ without 307 redirect."""
+    """Wrap FastAPI so POST/GET/DELETE /mcp (no trailing slash) reaches /mcp/ without 307 redirect,
+    and allow Chromium Private Network Access preflight only for explicitly allowlisted origins."""
 
     def __init__(self, inner_app):
         self.inner_app = inner_app
 
     async def __call__(self, scope, receive, send):
-        if scope["type"] == "http" and scope["path"] == "/mcp":
-            scope = dict(scope)
-            scope["path"] = "/mcp/"
-            if "raw_path" in scope:
-                scope["raw_path"] = b"/mcp/"
+        if scope["type"] == "http":
+            if scope["path"] == "/mcp":
+                scope = dict(scope)
+                scope["path"] = "/mcp/"
+                if "raw_path" in scope:
+                    scope["raw_path"] = b"/mcp/"
+
+            if scope.get("method") == "OPTIONS":
+                headers = {k.lower(): v for k, v in scope.get("headers", [])}
+                origin = headers.get(b"origin", b"").decode("latin-1")
+                wants_pna = headers.get(b"access-control-request-private-network", b"").lower() == b"true"
+                if wants_pna and origin in settings.cors_origins:
+                    async def send_with_pna(message):
+                        if message["type"] == "http.response.start":
+                            msg_headers = list(message.get("headers", []))
+                            msg_headers.append((b"access-control-allow-private-network", b"true"))
+                            message = {**message, "headers": msg_headers}
+                        await send(message)
+
+                    await self.inner_app(scope, receive, send_with_pna)
+                    return
+
         await self.inner_app(scope, receive, send)
 
 

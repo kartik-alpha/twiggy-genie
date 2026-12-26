@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Check, Copy, KeyRound, MapPin, Shield, Terminal, Trash2 } from "lucide-react";
-import { API_BASE, apiFetch } from "@/lib/api";
+import { apiFetch, getApiBase } from "@/lib/api";
 import type { UserProfile } from "@/lib/types";
 
 const CITIES = ["Bengaluru", "Mumbai", "Delhi", "Hyderabad", "Pune", "Chennai"];
@@ -104,7 +104,7 @@ export function ProfilePanel({
     setTimeout(() => setCopied(null), 1800);
   }
 
-  const mcpUrl = `${API_BASE}/mcp`;
+  const mcpUrl = `${getApiBase()}/mcp`;
   const mcpConfigSnippet = JSON.stringify(
     {
       mcpServers: {

@@ -1,17 +1,26 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
+  AlertTriangle,
   Bot,
   CheckCircle2,
   KeyRound,
   Lock,
+  PlugZap,
   ShieldCheck,
   Sparkles,
   UtensilsCrossed,
   Zap,
 } from "lucide-react";
-import { apiFetch, setStoredToken } from "@/lib/api";
+import {
+  apiFetch,
+  checkBackendHealth,
+  getApiBase,
+  hasCustomApiBase,
+  setApiBase,
+  setStoredToken,
+} from "@/lib/api";
 import type { UserProfile } from "@/lib/types";
 
 const CITIES = ["Bengaluru", "Mumbai", "Delhi", "Hyderabad", "Pune", "Chennai"];
@@ -38,6 +47,68 @@ export function AuthView({
   const [budget, setBudget] = useState("500");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [backendStatus, setBackendStatus] = useState<"checking" | "online" | "offline">("checking");
+  const [activeApiBase, setActiveApiBase] = useState<string>("");
+  const [customUrlInput, setCustomUrlInput] = useState<string>("");
+  const [connectingBackend, setConnectingBackend] = useState(false);
+  const [backendMsg, setBackendMsg] = useState<string | null>(null);
+  const [showBackendConfig, setShowBackendConfig] = useState(false);
+  const [isCustomBase, setIsCustomBase] = useState(false);
+
+  useEffect(() => {
+    const base = getApiBase();
+    setActiveApiBase(base);
+    setCustomUrlInput(base);
+    setIsCustomBase(hasCustomApiBase());
+    checkBackendHealth(base)
+      .then(() => {
+        setBackendStatus("online");
+        setBackendMsg(null);
+      })
+      .catch(() => {
+        setBackendStatus("offline");
+      });
+  }, []);
+
+  async function handleConnectBackend() {
+    setConnectingBackend(true);
+    setBackendMsg(null);
+    setError(null);
+    try {
+      const health = await checkBackendHealth(customUrlInput);
+      setApiBase(customUrlInput);
+      const saved = getApiBase();
+      setActiveApiBase(saved);
+      setCustomUrlInput(saved);
+      setIsCustomBase(true);
+      setBackendStatus("online");
+      setShowBackendConfig(false);
+      setBackendMsg(
+        `Connected (${health.restaurants ?? 120} restaurants, ${health.dishes ?? 3000} dishes).`
+      );
+    } catch (err) {
+      setBackendStatus("offline");
+      setBackendMsg(err instanceof Error ? err.message : "Could not connect to backend URL.");
+    } finally {
+      setConnectingBackend(false);
+    }
+  }
+
+  async function handleResetBackend() {
+    setApiBase(null);
+    const def = getApiBase();
+    setActiveApiBase(def);
+    setCustomUrlInput(def);
+    setIsCustomBase(false);
+    setBackendMsg(null);
+    setBackendStatus("checking");
+    try {
+      await checkBackendHealth(def);
+      setBackendStatus("online");
+    } catch {
+      setBackendStatus("offline");
+    }
+  }
 
   const toggleAllergen = (a: string) => {
     setAllergens((prev) => (prev.includes(a) ? prev.filter((x) => x !== a) : [...prev, a]));
@@ -125,20 +196,58 @@ export function AuthView({
             </div>
           </div>
 
-          <div className="hidden sm:flex items-center gap-2.5 text-[13px] lg:text-[14px] font-medium text-ink-700 bg-white border border-slate-200 rounded-full px-4 py-2 shadow-sm whitespace-nowrap">
-            <span className="h-2.5 w-2.5 rounded-full bg-emerald-500 shrink-0" />
-            <span>120 Restaurants</span>
-            <span className="text-slate-300">·</span>
-            <span>3,000 Dishes</span>
-            <span className="text-slate-300 hidden md:inline">·</span>
-            <span className="hidden md:inline font-mono text-[13px] text-ink-800">
-              Streamable HTTP MCP
-            </span>
-          </div>
-          <div className="flex sm:hidden items-center gap-1.5 text-[12px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-3 py-1">
-            <span className="h-2 w-2 rounded-full bg-emerald-500" />
-            MCP Live
-          </div>
+          <button
+            type="button"
+            onClick={() => setShowBackendConfig((v) => !v)}
+            className={`hidden sm:flex items-center gap-2.5 text-[13px] lg:text-[14px] font-medium border rounded-full px-4 py-2 shadow-sm whitespace-nowrap transition ${
+              backendStatus === "offline"
+                ? "text-amber-900 bg-amber-50 border-amber-200 hover:bg-amber-100"
+                : "text-ink-700 bg-white border-slate-200 hover:border-slate-300"
+            }`}
+          >
+            <span
+              className={`h-2.5 w-2.5 rounded-full shrink-0 ${
+                backendStatus === "online"
+                  ? "bg-emerald-500"
+                  : backendStatus === "offline"
+                  ? "bg-amber-500"
+                  : "bg-slate-400 animate-pulse"
+              }`}
+            />
+            {backendStatus === "offline" ? (
+              <>
+                <span>Backend Disconnected</span>
+                <span className="text-amber-300">·</span>
+                <span className="font-semibold underline underline-offset-2">Configure API</span>
+              </>
+            ) : (
+              <>
+                <span>120 Restaurants</span>
+                <span className="text-slate-300">·</span>
+                <span>3,000 Dishes</span>
+                <span className="text-slate-300 hidden md:inline">·</span>
+                <span className="hidden md:inline font-mono text-[13px] text-ink-800">
+                  Streamable HTTP MCP
+                </span>
+              </>
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowBackendConfig((v) => !v)}
+            className={`flex sm:hidden items-center gap-1.5 text-[12px] font-semibold border rounded-full px-3 py-1 ${
+              backendStatus === "offline"
+                ? "text-amber-800 bg-amber-50 border-amber-200"
+                : "text-emerald-700 bg-emerald-50 border-emerald-200"
+            }`}
+          >
+            <span
+              className={`h-2 w-2 rounded-full ${
+                backendStatus === "offline" ? "bg-amber-500" : "bg-emerald-500"
+              }`}
+            />
+            {backendStatus === "offline" ? "Connect API" : "MCP Live"}
+          </button>
         </div>
       </header>
 
@@ -262,6 +371,66 @@ export function AuthView({
                   </button>
                 ))}
               </div>
+
+              {(backendStatus === "offline" || showBackendConfig) && (
+                <div className="mb-5 rounded-2xl bg-amber-50 border border-amber-200 px-4 py-3.5 text-[13px] sm:text-[14px] text-amber-950 space-y-2.5">
+                  <div className="flex items-start gap-2.5 leading-relaxed">
+                    {backendStatus === "offline" ? (
+                      <AlertTriangle className="h-5 w-5 shrink-0 mt-0.5 text-amber-600" />
+                    ) : (
+                      <PlugZap className="h-5 w-5 shrink-0 mt-0.5 text-emerald-600" />
+                    )}
+                    <div className="min-w-0">
+                      <p className="font-semibold text-amber-950">
+                        {backendStatus === "offline"
+                          ? "Backend API unreachable"
+                          : "Backend API connected"}
+                      </p>
+                      <p className="text-amber-900 mt-0.5 break-words">
+                        Target: <code className="font-mono font-semibold">{activeApiBase}</code>.{" "}
+                        {backendStatus === "offline" &&
+                          "Deploy backend/ via render.yaml or Railway, set NEXT_PUBLIC_API_URL in Netlify & redeploy — or enter a live HTTPS backend URL below."}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    <input
+                      type="url"
+                      value={customUrlInput}
+                      onChange={(e) => setCustomUrlInput(e.target.value)}
+                      placeholder="https://twiggy-genie-api.onrender.com"
+                      aria-label="Backend API URL"
+                      className="flex-1 min-w-0 h-10 rounded-xl border border-amber-300 bg-white px-3 text-[13px] sm:text-[14px] font-mono text-ink-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500/30"
+                    />
+                    <button
+                      type="button"
+                      disabled={connectingBackend}
+                      onClick={handleConnectBackend}
+                      className="h-10 px-4 rounded-xl bg-amber-600 hover:bg-amber-700 disabled:opacity-60 text-white font-semibold text-[13px] whitespace-nowrap transition"
+                    >
+                      {connectingBackend ? "Testing…" : "Test & Connect"}
+                    </button>
+                    {isCustomBase && (
+                      <button
+                        type="button"
+                        onClick={handleResetBackend}
+                        className="h-10 px-3 rounded-xl border border-amber-300 bg-white hover:bg-amber-100 text-amber-900 font-semibold text-[13px] whitespace-nowrap transition"
+                      >
+                        Reset
+                      </button>
+                    )}
+                  </div>
+                  {backendMsg && (
+                    <p
+                      className={`text-[13px] font-medium ${
+                        backendStatus === "online" ? "text-emerald-800" : "text-rose-700"
+                      }`}
+                    >
+                      {backendMsg}
+                    </p>
+                  )}
+                </div>
+              )}
 
               {mode === "eval" && (
                 <div className="mb-5 rounded-2xl bg-amber-50 border border-amber-200 px-4 py-3 text-[14px] text-amber-900 flex items-start gap-2.5 leading-relaxed">
